@@ -14,6 +14,7 @@ form{max-width:480px;margin:16px auto;padding:20px;background:#fff;border-radius
 label{display:block;font-weight:600;margin:14px 0 6px}
 input,textarea,select{width:100%;padding:12px;font:inherit;border:1px solid #bbb;border-radius:8px;background:#fff}
 button{width:100%;margin-top:20px;padding:14px;font:inherit;font-weight:700;color:#fff;background:#137333;border:0;border-radius:8px;cursor:pointer}
+#lokasi{margin:0;background:#1a5fb4}
 #info{color:#b3141c;font-weight:600;min-height:1.2em}
 </style>
 </head>
@@ -39,6 +40,8 @@ button{width:100%;margin-top:20px;padding:14px;font:inherit;font-weight:700;colo
     <option>Gojek</option>
   </select>
   <label for="alamat">Alamat (isi kalau dikirim, lengkap dengan kecamatan, kota, kode pos)</label>
+  <button type="button" id="lokasi">📍 Pakai lokasi saya</button>
+  <p><small>Alamat terisi otomatis dari GPS. Cek lagi, lalu tambahkan nomor rumah atau patokan. Data peta © OpenStreetMap.</small></p>
   <textarea id="alamat" rows="2" autocomplete="street-address"></textarea>
   <p>Ongkir dihitung sesuai kurir dan alamat, lalu dikonfirmasi toko lewat WhatsApp sebelum Anda bayar.</p>
   <button type="submit">Kirim ke WhatsApp</button>
@@ -49,9 +52,28 @@ button{width:100%;margin-top:20px;padding:14px;font:inherit;font-weight:700;colo
 const NOMOR_WA = "6282225238243";
 
 const $ = id => document.getElementById(id);
+let peta = "";
+$("lokasi").addEventListener("click", () => {
+  if (!navigator.geolocation) { $("info").textContent = "HP ini tidak mendukung lokasi. Ketik alamat manual."; return; }
+  $("info").textContent = "Mencari lokasi...";
+  navigator.geolocation.getCurrentPosition(async pos => {
+    const { latitude: lat, longitude: lon } = pos.coords;
+    peta = "https://maps.google.com/?q=" + lat + "," + lon;
+    try {
+      const res = await fetch("https://nominatim.openstreetmap.org/reverse?format=jsonv2&accept-language=id&lat=" + lat + "&lon=" + lon);
+      if (!res.ok) throw new Error(res.status);
+      $("alamat").value = (await res.json()).display_name || "";
+      $("info").textContent = "Lokasi ditemukan. Cek alamatnya.";
+    } catch {
+      $("info").textContent = "Titik lokasi tersimpan, tapi nama jalan gagal dimuat. Ketik patokannya.";
+    }
+  }, () => { $("info").textContent = "Lokasi tidak bisa diambil. Izinkan akses lokasi, atau ketik alamat manual."; },
+  { enableHighAccuracy: true, timeout: 15000 });
+});
+
 $("order").addEventListener("submit", e => {
   e.preventDefault();
-  if ($("ambil").value !== "Ambil di toko" && !$("alamat").value.trim()) {
+  if ($("ambil").value !== "Ambil di toko" && !$("alamat").value.trim() && !peta) {
     $("info").textContent = "Alamat belum diisi.";
     $("alamat").focus();
     return;
@@ -64,7 +86,10 @@ $("order").addEventListener("submit", e => {
     "Pesanan:\n" + $("pesanan").value.trim(),
     "Pengiriman: " + $("ambil").value
   ];
-  if ($("ambil").value !== "Ambil di toko") baris.push("Alamat: " + $("alamat").value.trim());
+  if ($("ambil").value !== "Ambil di toko") {
+    baris.push("Alamat: " + ($("alamat").value.trim() || "-"));
+    if (peta) baris.push("Titik lokasi: " + peta);
+  }
   if ($("ambil").value !== "Ambil di toko") baris.push("Mohon info ongkirnya. (Promo: belanja min. Rp250.000 potongan ongkir Rp50.000)");
   location.href = "https://wa.me/" + NOMOR_WA + "?text=" + encodeURIComponent(baris.join("\n"));
 });
