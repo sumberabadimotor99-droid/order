@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Order - Sumber Abadi Motor</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,sans-serif;background:#f2f2f2;color:#1a1a1a}
+header{background:#b3141c;color:#fff;padding:20px;text-align:center}
+header h1{margin:0;font-size:1.4rem}
+header p{margin:6px 0 0}
+form{max-width:480px;margin:16px auto;padding:20px;background:#fff;border-radius:12px}
+label{display:block;font-weight:600;margin:14px 0 6px}
+input,textarea,select{width:100%;padding:12px;font:inherit;border:1px solid #bbb;border-radius:8px;background:#fff}
+button{width:100%;margin-top:20px;padding:14px;font:inherit;font-weight:700;color:#fff;background:#137333;border:0;border-radius:8px;cursor:pointer}
+#info{color:#b3141c;font-weight:600;min-height:1.2em}
+</style>
+</head>
+<body>
+<header>
+  <h1>Sumber Abadi Motor</h1>
+  <p>Isi pesanan, lalu kirim lewat WhatsApp</p>
+</header>
+<form id="order">
+  <label for="nama">Nama</label>
+  <input id="nama" required autocomplete="name">
+  <label for="motor">Jenis motor</label>
+  <input id="motor" placeholder="Contoh: Beat 2019">
+  <label for="pesanan">Barang yang dipesan</label>
+  <textarea id="pesanan" rows="4" required placeholder="Contoh: oli mesin 1, kampas rem depan 1"></textarea>
+  <label for="ambil">Pengambilan</label>
+  <select id="ambil">
+    <option>Ambil di toko</option>
+    <option>Diantar</option>
+  </select>
+  <label for="alamat">Alamat (isi kalau diantar)</label>
+  <textarea id="alamat" rows="2" autocomplete="street-address"></textarea>
+  <button type="submit">Kirim ke WhatsApp</button>
+  <p id="info" role="status"></p>
+</form>
+<script>
+// Isi nomor WhatsApp toko di sini, diawali 62. Contoh: "6281234567890"
+const NOMOR_WA = "";
+
+const $ = id => document.getElementById(id);
+$("order").addEventListener("submit", e => {
+  e.preventDefault();
+  if ($("ambil").value === "Diantar" && !$("alamat").value.trim()) {
+    $("info").textContent = "Alamat belum diisi.";
+    $("alamat").focus();
+    return;
+  }
+  $("info").textContent = "";
+  const baris = [
+    "Halo Sumber Abadi Motor, saya mau order:",
+    "Nama: " + $("nama").value.trim(),
+    "Motor: " + ($("motor").value.trim() || "-"),
+    "Pesanan:\n" + $("pesanan").value.trim(),
+    "Pengambilan: " + $("ambil").value
+  ];
+  if ($("ambil").value === "Diantar") baris.push("Alamat: " + $("alamat").value.trim());
+  location.href = "https://wa.me/" + NOMOR_WA + "?text=" + encodeURIComponent(baris.join("\n"));
+});
+</script>
+</body>
+</html>
