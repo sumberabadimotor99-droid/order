@@ -32,6 +32,13 @@ button{width:100%;margin-top:20px;padding:15px;font:inherit;font-weight:800;colo
 button:active{transform:scale(.97)}
 button:focus-visible{outline:3px solid var(--gelap);outline-offset:2px}
 #lokasi{margin:0;background:#1a5fb4}
+.daftar{list-style:none;margin:8px 0 0;padding:0}
+.daftar li{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid #eae7e2}
+.daftar li span{flex:1;font-size:.95rem}
+.daftar b{display:block;color:var(--merah)}
+.daftar button{width:auto;min-width:44px;margin:0;padding:10px 14px}
+.daftar button:disabled{background:#999}
+#total{font-weight:800;margin:10px 0 0}
 small,.catatan{color:#5c5954}
 .catatan{font-size:.9rem;margin:18px 0 0}
 #info{color:var(--merah);font-weight:600;min-height:1.2em}
@@ -51,8 +58,13 @@ small,.catatan{color:#5c5954}
   <input id="nama" required autocomplete="name">
   <label for="motor">Jenis motor</label>
   <input id="motor" placeholder="Contoh: Beat 2019">
-  <label for="pesanan">Barang yang dipesan</label>
-  <textarea id="pesanan" rows="4" required placeholder="Contoh: oli mesin 1, kampas rem depan 1"></textarea>
+  <label for="cari">Cari barang</label>
+  <input id="cari" type="search" placeholder="Contoh: kampas rem beat" autocomplete="off">
+  <ul id="hasil" class="daftar"></ul>
+  <ul id="keranjang" class="daftar"></ul>
+  <p id="total" role="status"></p>
+  <label for="pesanan">Barang lain / catatan</label>
+  <textarea id="pesanan" rows="2" placeholder="Contoh: oli mesin 1, kampas rem depan 1"></textarea>
   <fieldset>
     <legend>Pengiriman</legend>
     <div class="pilihan">
@@ -78,6 +90,54 @@ small,.catatan{color:#5c5954}
 const NOMOR_WA = "6282225238243";
 
 const $ = id => document.getElementById(id);
+
+const rp = n => "Rp" + n.toLocaleString("id-ID");
+const harga = n => n ? rp(n) : "Tanya harga";
+const keranjang = new Map(); // barang -> jumlah
+let produk = [];
+fetch("produk.json").then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+  .then(d => { produk = d; cari(); })
+  .catch(() => { $("hasil").textContent = "Daftar barang gagal dimuat. Tulis pesanan di kolom di bawah."; });
+
+function baris(teks, sub, tombol) {
+  const li = document.createElement("li"), span = document.createElement("span"), b = document.createElement("b");
+  span.textContent = teks; b.textContent = sub; span.append(b); li.append(span);
+  for (const [label, nama, aksi, mati] of tombol) {
+    const t = document.createElement("button");
+    t.type = "button"; t.textContent = label; t.disabled = !!mati; t.setAttribute("aria-label", nama); t.onclick = aksi;
+    li.append(t);
+  }
+  return li;
+}
+function ubah(p, n) {
+  const j = Math.min((keranjang.get(p) || 0) + n, p[3]);
+  j > 0 ? keranjang.set(p, j) : keranjang.delete(p);
+  $("info").textContent = "";
+  gambar(); cari();
+}
+function cari() {
+  const kata = $("cari").value.toLowerCase().split(/\s+/).filter(Boolean);
+  if (!kata.length) return $("hasil").replaceChildren();
+  const cocok = produk.filter(p => kata.every(k => (p[0] + " " + p[1]).toLowerCase().includes(k)));
+  $("hasil").replaceChildren(...cocok.slice(0, 15).map(p => {
+    const penuh = (keranjang.get(p) || 0) >= p[3];
+    return baris(p[0], harga(p[2]), [[!p[3] ? "Habis" : penuh ? "Maks" : "+ Tambah", "Tambah " + p[0], () => ubah(p, 1), penuh]]);
+  }));
+  if (!cocok.length) $("hasil").textContent = "Tidak ketemu. Tulis di kolom catatan di bawah.";
+  else if (cocok.length > 15) $("hasil").append("Masih ada " + (cocok.length - 15) + " barang lagi, ketik lebih lengkap.");
+}
+const jumlahTotal = () => [...keranjang].reduce((t, [p, j]) => t + p[2] * j, 0);
+function gambar() {
+  $("keranjang").replaceChildren(...[...keranjang].map(([p, j]) =>
+    baris(j + " x " + p[0], p[2] ? rp(p[2] * j) : "Tanya harga", [
+      ["−", "Kurangi " + p[0], () => ubah(p, -1)],
+      ["+", "Tambah " + p[0], () => ubah(p, 1), j >= p[3]]])));
+  const t = jumlahTotal();
+  $("total").textContent = !keranjang.size ? "" : "Total barang: " + rp(t) +
+    (t >= 250000 ? " (dapat potongan ongkir Rp50.000)" : " (tambah " + rp(250000 - t) + " lagi untuk potongan ongkir)");
+}
+$("cari").addEventListener("input", cari);
+$("cari").addEventListener("keydown", e => { if (e.key === "Enter") e.preventDefault(); });
 let peta = "";
 const kirim = () => document.querySelector("[name=kirim]:checked").value;
 const aturAlamat = () => { $("blokAlamat").hidden = kirim() === "Ambil di toko"; $("info").textContent = ""; };
@@ -108,20 +168,28 @@ $("order").addEventListener("submit", e => {
     $("alamat").focus();
     return;
   }
+  if (!keranjang.size && !$("pesanan").value.trim()) {
+    $("info").textContent = "Pilih barang atau tulis pesanan dulu.";
+    $("cari").focus();
+    return;
+  }
   $("info").textContent = "";
-  const baris = [
+  const isi = [...keranjang].map(([p, j]) => "- " + j + " x " + p[0] + " (" + harga(p[2]) + ")");
+  if (keranjang.size) isi.push("Total barang: " + rp(jumlahTotal()));
+  if ($("pesanan").value.trim()) isi.push("Catatan: " + $("pesanan").value.trim());
+  const pesan = [
     "Halo Sumber Abadi Motor, saya mau order:",
     "Nama: " + $("nama").value.trim(),
     "Motor: " + ($("motor").value.trim() || "-"),
-    "Pesanan:\n" + $("pesanan").value.trim(),
+    "Pesanan:\n" + isi.join("\n"),
     "Pengiriman: " + kirim()
   ];
   if (kirim() !== "Ambil di toko") {
-    baris.push("Alamat: " + ($("alamat").value.trim() || "-"));
-    if (peta) baris.push("Titik lokasi: " + peta);
+    pesan.push("Alamat: " + ($("alamat").value.trim() || "-"));
+    if (peta) pesan.push("Titik lokasi: " + peta);
   }
-  if (kirim() !== "Ambil di toko") baris.push("Mohon info ongkirnya. (Promo: belanja min. Rp250.000 potongan ongkir Rp50.000)");
-  location.href = "https://wa.me/" + NOMOR_WA + "?text=" + encodeURIComponent(baris.join("\n"));
+  if (kirim() !== "Ambil di toko") pesan.push("Mohon info ongkirnya. (Promo: belanja min. Rp250.000 potongan ongkir Rp50.000)");
+  location.href = "https://wa.me/" + NOMOR_WA + "?text=" + encodeURIComponent(pesan.join("\n"));
 });
 </script>
 </body>
