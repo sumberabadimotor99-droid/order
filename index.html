@@ -5,24 +5,46 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Order - Sumber Abadi Motor</title>
 <style>
+:root{--merah:#b3141c;--gelap:#17171a;--kuning:#ffc400;--hijau:#137333;--ease:cubic-bezier(.23,1,.32,1)}
 *{box-sizing:border-box}
-body{margin:0;font-family:system-ui,sans-serif;background:#f2f2f2;color:#1a1a1a}
-header{background:#b3141c;color:#fff;padding:20px;text-align:center}
-header h1{margin:0;font-size:1.4rem}
-header p{margin:6px 0 0}
-form{max-width:480px;margin:16px auto;padding:20px;background:#fff;border-radius:12px}
-label{display:block;font-weight:600;margin:14px 0 6px}
-input,textarea,select{width:100%;padding:12px;font:inherit;border:1px solid #bbb;border-radius:8px;background:#fff}
-button{width:100%;margin-top:20px;padding:14px;font:inherit;font-weight:700;color:#fff;background:#137333;border:0;border-radius:8px;cursor:pointer}
+[hidden]{display:none!important}
+body{margin:0;font-family:system-ui,sans-serif;background:#f1efec;color:var(--gelap)}
+header{background:linear-gradient(150deg,#d01c25,var(--merah) 55%,#7d0b11);color:#fff;padding:28px 20px 56px;text-align:center}
+header h1{margin:0;font-size:1.7rem;font-weight:900;font-style:italic;text-transform:uppercase;letter-spacing:.01em}
+header h1::after{content:"";display:block;width:96px;height:5px;margin:10px auto 0;background:var(--kuning);transform:skewX(-30deg);animation:garis .5s var(--ease) .15s both}
+header p{margin:10px 0 0;opacity:.9}
+header .promo{display:inline-block;margin-top:14px;padding:10px 16px;background:var(--kuning);color:var(--gelap);border-radius:10px;font-weight:800;opacity:1;line-height:1.4}
+form{max-width:480px;margin:-32px auto 24px;padding:22px 18px;background:#fff;border-radius:18px;box-shadow:0 10px 30px rgb(0 0 0/.1);width:calc(100% - 24px);animation:naik .4s var(--ease) both}
+label,legend{display:block;font-weight:700;margin:16px 0 6px;padding:0}
+input,textarea{width:100%;padding:13px;font:inherit;border:1.5px solid #d6d3ce;border-radius:10px;background:#fbfaf9;transition:border-color .15s,box-shadow .15s}
+input:focus,textarea:focus{outline:none;border-color:var(--merah);box-shadow:0 0 0 3px rgb(179 20 28/.18);background:#fff}
+fieldset{border:0;margin:16px 0 0;padding:0}
+legend{margin-top:0}
+.pilihan{display:flex;flex-wrap:wrap;gap:8px}
+.pilihan label{margin:0;position:relative}
+.pilihan input{position:absolute;opacity:0;width:1px;height:1px}
+.pilihan span{display:block;padding:11px 16px;border:1.5px solid #d6d3ce;border-radius:99px;font-weight:600;transition:background-color .15s,border-color .15s,color .15s,transform .16s var(--ease)}
+.pilihan input:checked+span{background:var(--gelap);border-color:var(--gelap);color:#fff}
+.pilihan input:focus-visible+span{outline:3px solid var(--merah);outline-offset:2px}
+.pilihan label:active span{transform:scale(.96)}
+#blokAlamat{animation:naik .25s var(--ease)}
+button{width:100%;margin-top:20px;padding:15px;font:inherit;font-weight:800;color:#fff;background:var(--hijau);border:0;border-radius:12px;cursor:pointer;transition:transform .16s var(--ease)}
+button:active{transform:scale(.97)}
+button:focus-visible{outline:3px solid var(--gelap);outline-offset:2px}
 #lokasi{margin:0;background:#1a5fb4}
-#info{color:#b3141c;font-weight:600;min-height:1.2em}
+small,.catatan{color:#5c5954}
+.catatan{font-size:.9rem;margin:18px 0 0}
+#info{color:var(--merah);font-weight:600;min-height:1.2em}
+@keyframes naik{from{opacity:0;transform:translateY(12px)}}
+@keyframes garis{from{opacity:0;transform:skewX(-30deg) scaleX(0)}}
+@media (prefers-reduced-motion:reduce){*,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <header>
   <h1>Sumber Abadi Motor</h1>
   <p>Isi pesanan, lalu kirim lewat WhatsApp</p>
-  <p><strong>Belanja min. Rp250.000, potongan ongkir Rp50.000</strong></p>
+  <p class="promo">Belanja min. Rp250.000<br>potongan ongkir Rp50.000</p>
 </header>
 <form id="order">
   <label for="nama">Nama</label>
@@ -31,19 +53,23 @@ button{width:100%;margin-top:20px;padding:14px;font:inherit;font-weight:700;colo
   <input id="motor" placeholder="Contoh: Beat 2019">
   <label for="pesanan">Barang yang dipesan</label>
   <textarea id="pesanan" rows="4" required placeholder="Contoh: oli mesin 1, kampas rem depan 1"></textarea>
-  <label for="ambil">Pengiriman</label>
-  <select id="ambil">
-    <option>Ambil di toko</option>
-    <option>JNE</option>
-    <option>J&amp;T</option>
-    <option>SPX</option>
-    <option>Gojek</option>
-  </select>
-  <label for="alamat">Alamat (isi kalau dikirim, lengkap dengan kecamatan, kota, kode pos)</label>
+  <fieldset>
+    <legend>Pengiriman</legend>
+    <div class="pilihan">
+      <label><input type="radio" name="kirim" value="Ambil di toko" checked><span>Ambil di toko</span></label>
+      <label><input type="radio" name="kirim" value="JNE"><span>JNE</span></label>
+      <label><input type="radio" name="kirim" value="J&amp;T"><span>J&amp;T</span></label>
+      <label><input type="radio" name="kirim" value="SPX"><span>SPX</span></label>
+      <label><input type="radio" name="kirim" value="Gojek"><span>Gojek</span></label>
+    </div>
+  </fieldset>
+  <div id="blokAlamat" hidden>
+  <label for="alamat">Alamat (lengkap dengan kecamatan, kota, kode pos)</label>
   <button type="button" id="lokasi">📍 Pakai lokasi saya</button>
   <p><small>Alamat terisi otomatis dari GPS. Cek lagi, lalu tambahkan nomor rumah atau patokan. Data peta © OpenStreetMap.</small></p>
   <textarea id="alamat" rows="2" autocomplete="street-address"></textarea>
-  <p>Ongkir dihitung sesuai kurir dan alamat, lalu dikonfirmasi toko lewat WhatsApp sebelum Anda bayar.</p>
+  <p class="catatan">Ongkir dikonfirmasi toko lewat WhatsApp sebelum Anda bayar.</p>
+  </div>
   <button type="submit">Kirim ke WhatsApp</button>
   <p id="info" role="status"></p>
 </form>
@@ -53,6 +79,10 @@ const NOMOR_WA = "6282225238243";
 
 const $ = id => document.getElementById(id);
 let peta = "";
+const kirim = () => document.querySelector("[name=kirim]:checked").value;
+const aturAlamat = () => { $("blokAlamat").hidden = kirim() === "Ambil di toko"; $("info").textContent = ""; };
+$("order").addEventListener("change", e => { if (e.target.name === "kirim") aturAlamat(); });
+addEventListener("pageshow", aturAlamat);
 $("lokasi").addEventListener("click", () => {
   if (!navigator.geolocation) { $("info").textContent = "HP ini tidak mendukung lokasi. Ketik alamat manual."; return; }
   $("info").textContent = "Mencari lokasi...";
@@ -73,7 +103,7 @@ $("lokasi").addEventListener("click", () => {
 
 $("order").addEventListener("submit", e => {
   e.preventDefault();
-  if ($("ambil").value !== "Ambil di toko" && !$("alamat").value.trim() && !peta) {
+  if (kirim() !== "Ambil di toko" && !$("alamat").value.trim() && !peta) {
     $("info").textContent = "Alamat belum diisi.";
     $("alamat").focus();
     return;
@@ -84,13 +114,13 @@ $("order").addEventListener("submit", e => {
     "Nama: " + $("nama").value.trim(),
     "Motor: " + ($("motor").value.trim() || "-"),
     "Pesanan:\n" + $("pesanan").value.trim(),
-    "Pengiriman: " + $("ambil").value
+    "Pengiriman: " + kirim()
   ];
-  if ($("ambil").value !== "Ambil di toko") {
+  if (kirim() !== "Ambil di toko") {
     baris.push("Alamat: " + ($("alamat").value.trim() || "-"));
     if (peta) baris.push("Titik lokasi: " + peta);
   }
-  if ($("ambil").value !== "Ambil di toko") baris.push("Mohon info ongkirnya. (Promo: belanja min. Rp250.000 potongan ongkir Rp50.000)");
+  if (kirim() !== "Ambil di toko") baris.push("Mohon info ongkirnya. (Promo: belanja min. Rp250.000 potongan ongkir Rp50.000)");
   location.href = "https://wa.me/" + NOMOR_WA + "?text=" + encodeURIComponent(baris.join("\n"));
 });
 </script>
